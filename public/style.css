@@ -47,6 +47,9 @@ footer { color: #888; font-size: 14px; }
 
 .age-tag.child { background: #d98c4a; }
 
+.info .waiting { color: #b0582a; }
+.info .waiting:empty { display: none; }
+
 .map-link {
   color: #8a6d3b;
   text-decoration: none;

@@ -17,6 +17,20 @@ function mapUrl(address) {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
 }
 
+// 收容天數：從開放認養日期算到今天
+// 資料沒有入所日期，所以用「開放認養日期」來算
+function waitingText(opendate) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(opendate || '');
+  if (!match) return '';
+  const open = new Date(match[1], match[2] - 1, match[3]);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const days = Math.round((today - open) / 86400000);
+  if (days < 0) return '即將開放認養';
+  if (days === 0) return '今天開放認養';
+  return `已等待認養 ${days} 天`;
+}
+
 async function load() {
   const params = new URLSearchParams({ page });
   for (const [field, value] of Object.entries(filters)) {
@@ -57,8 +71,10 @@ async function load() {
     info.innerHTML = `
       <h3></h3>
       <p class="meta"></p>
+      <p class="waiting"></p>
       <p class="shelter"></p>
     `;
+    info.querySelector('.waiting').textContent = waitingText(a.opendate);
     info.querySelector('h3').textContent = `${a.kind}｜${a.variety || ''}`;
     info.querySelector('.meta').textContent =
       [SEX[a.sex], BODYTYPE[a.bodytype], a.colour].filter(Boolean).join(' · ');
