@@ -1,10 +1,13 @@
 let page = 1;
 let totalPages = 1;
+let kind = '';
 
 const SEX = { M: '公', F: '母', N: '未知' };
 
 async function load() {
-  const res = await fetch(`/api/animals?page=${page}`);
+  const params = new URLSearchParams({ page });
+  if (kind) params.set('kind', kind);
+  const res = await fetch(`/api/animals?${params}`);
   const { total, pageSize, data } = await res.json();
   totalPages = Math.max(1, Math.ceil(total / pageSize));
 
@@ -45,5 +48,16 @@ async function load() {
 
 document.getElementById('prev').onclick = () => { page--; load(); };
 document.getElementById('next').onclick = () => { page++; load(); };
+
+// 種類篩選：換種類時回到第 1 頁
+document.querySelectorAll('.filter button').forEach((btn) => {
+  btn.onclick = () => {
+    document.querySelector('.filter .active').classList.remove('active');
+    btn.classList.add('active');
+    kind = btn.dataset.kind;
+    page = 1;
+    load();
+  };
+});
 
 load();

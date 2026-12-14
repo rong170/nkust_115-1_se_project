@@ -14,6 +14,26 @@ header, footer {
 
 footer { color: #888; font-size: 14px; }
 
+.filter {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.filter button {
+  padding: 6px 16px;
+  border: 1px solid #c9bfae;
+  border-radius: 999px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.filter button.active {
+  background: #8a6d3b;
+  border-color: #8a6d3b;
+  color: #fff;
+}
+
 #list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
