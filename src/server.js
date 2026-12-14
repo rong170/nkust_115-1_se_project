@@ -8,15 +8,24 @@ const PORT = process.env.PORT || 3000;
 // 前端網頁放在 public 資料夾
 app.use(express.static('public'));
 
-// 取得動物列表：/api/animals?page=1&kind=狗
+// 取得動物列表：/api/animals?page=1&kind=狗&age=CHILD
 app.get('/api/animals', (req, res) => {
   const page = Math.max(1, Number(req.query.page) || 1);
   const pageSize = 20;
-  const kind = req.query.kind;
+  const { kind, age } = req.query;
 
-  // 有指定種類才加上 WHERE 條件，用 ? 參數避免 SQL injection
-  const where = kind ? 'WHERE kind = ?' : '';
-  const params = kind ? [kind] : [];
+  // 有指定的條件才加進 WHERE，用 ? 參數避免 SQL injection
+  const conditions = [];
+  const params = [];
+  if (kind) {
+    conditions.push('kind = ?');
+    params.push(kind);
+  }
+  if (age) {
+    conditions.push('age = ?');
+    params.push(age);
+  }
+  const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
 
   const rows = db
     .prepare(`SELECT * FROM animals ${where} ORDER BY animal_id DESC LIMIT ? OFFSET ?`)
