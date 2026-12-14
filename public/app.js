@@ -1,7 +1,10 @@
 let page = 1;
 let totalPages = 1;
 // 目前的篩選條件，例如 { kind: '貓', age: 'CHILD' }
-const filters = { kind: '', age: '', sex: '', bodytype: '' };
+const filters = { kind: '', age: '', sex: '', bodytype: '', county: '', shelter: '' };
+
+// 所有收容所，例如 [{ county: '臺北市', shelter: '臺北市動物之家', count: 956 }]
+let shelterList = [];
 
 const SEX = { M: '公', F: '母', N: '未知' };
 const AGE = { CHILD: '幼年', ADULT: '成年' };
@@ -87,9 +90,46 @@ document.getElementById('next').onclick = () => { page++; load(); };
 document.querySelectorAll('.filters select').forEach((select) => {
   select.onchange = () => {
     filters[select.dataset.field] = select.value;
+    // 換縣市時，收容所選單只列出該縣市的收容所
+    if (select.id === 'county') {
+      filters.shelter = '';
+      fillShelterOptions();
+    }
     page = 1;
     load();
   };
 });
 
+// 在下拉選單加入選項，文字後面附上動物數量
+function setOptions(select, items) {
+  select.length = 1; // 只留第一個「全部」
+  for (const { value, count } of items) {
+    select.add(new Option(`${value}（${count}）`, value));
+  }
+}
+
+function fillCountyOptions() {
+  const counts = {};
+  for (const s of shelterList) {
+    counts[s.county] = (counts[s.county] || 0) + s.count;
+  }
+  const items = Object.entries(counts).map(([value, count]) => ({ value, count }));
+  setOptions(document.getElementById('county'), items);
+}
+
+function fillShelterOptions() {
+  const items = shelterList
+    .filter((s) => !filters.county || s.county === filters.county)
+    .map((s) => ({ value: s.shelter, count: s.count }));
+  setOptions(document.getElementById('shelter'), items);
+}
+
+async function loadOptions() {
+  const res = await fetch('/api/options');
+  shelterList = (await res.json()).shelters;
+  fillCountyOptions();
+  fillShelterOptions();
+}
+
+loadOptions();
 load();
