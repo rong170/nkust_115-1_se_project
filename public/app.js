@@ -1,10 +1,11 @@
 let page = 1;
 let totalPages = 1;
 // 目前的篩選條件，例如 { kind: '貓', age: 'CHILD' }
-const filters = { kind: '', age: '' };
+const filters = { kind: '', age: '', sex: '', bodytype: '' };
 
 const SEX = { M: '公', F: '母', N: '未知' };
 const AGE = { CHILD: '幼年', ADULT: '成年' };
+const BODYTYPE = { SMALL: '小型', MEDIUM: '中型', BIG: '大型' };
 
 // 產生 Google 地圖搜尋連結（Google Maps URLs，不需要 API 金鑰）
 // 地址裡的括號說明（例如「(欣欣安樂園旁)」）會讓搜尋不準，所以先去掉
@@ -57,7 +58,7 @@ async function load() {
     `;
     info.querySelector('h3').textContent = `${a.kind}｜${a.variety || ''}`;
     info.querySelector('.meta').textContent =
-      [SEX[a.sex], a.colour].filter(Boolean).join(' · ');
+      [SEX[a.sex], BODYTYPE[a.bodytype], a.colour].filter(Boolean).join(' · ');
     const shelter = info.querySelector('.shelter');
     shelter.textContent = a.shelter_name || '';
     if (a.shelter_address) {
@@ -82,7 +83,7 @@ async function load() {
 document.getElementById('prev').onclick = () => { page--; load(); };
 document.getElementById('next').onclick = () => { page++; load(); };
 
-// 篩選下拉選單（種類、年紀）：換條件時回到第 1 頁
+// 篩選下拉選單：換條件時回到第 1 頁
 document.querySelectorAll('.filters select').forEach((select) => {
   select.onchange = () => {
     filters[select.dataset.field] = select.value;
