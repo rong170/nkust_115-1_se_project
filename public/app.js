@@ -6,6 +6,13 @@ const filters = { kind: '', age: '' };
 const SEX = { M: '公', F: '母', N: '未知' };
 const AGE = { CHILD: '幼年', ADULT: '成年' };
 
+// 產生 Google 地圖搜尋連結（Google Maps URLs，不需要 API 金鑰）
+// 地址裡的括號說明（例如「(欣欣安樂園旁)」）會讓搜尋不準，所以先去掉
+function mapUrl(address) {
+  const query = address.replace(/[（(].*?[)）]/g, '').trim();
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+}
+
 async function load() {
   const params = new URLSearchParams({ page });
   for (const [field, value] of Object.entries(filters)) {
@@ -51,7 +58,18 @@ async function load() {
     info.querySelector('h3').textContent = `${a.kind}｜${a.variety || ''}`;
     info.querySelector('.meta').textContent =
       [SEX[a.sex], a.colour].filter(Boolean).join(' · ');
-    info.querySelector('.shelter').textContent = a.shelter_name || '';
+    const shelter = info.querySelector('.shelter');
+    shelter.textContent = a.shelter_name || '';
+    if (a.shelter_address) {
+      const link = document.createElement('a');
+      link.className = 'map-link';
+      link.href = mapUrl(a.shelter_address);
+      link.target = '_blank';
+      link.rel = 'noopener';
+      link.title = a.shelter_address;
+      link.textContent = '📍 地圖';
+      shelter.append(' ', link);
+    }
 
     card.append(photo, info);
     list.append(card);

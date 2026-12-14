@@ -44,6 +44,14 @@ footer { color: #888; font-size: 14px; }
 
 .age-tag.child { background: #d98c4a; }
 
+.map-link {
+  color: #8a6d3b;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.map-link:hover { text-decoration: underline; }
+
 #list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
