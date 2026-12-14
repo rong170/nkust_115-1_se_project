@@ -8,6 +8,9 @@ const PORT = process.env.PORT || 3000;
 // 前端網頁放在 public 資料夾
 app.use(express.static('public'));
 
+// 縣市：資料沒有縣市名稱欄位，收容所地址的前 3 個字就是縣市（例如「臺北市」）
+const COUNTY = 'substr(shelter_address, 1, 3)';
+
 // 可以篩選的欄位：網址參數名稱 → 資料表欄位
 // 只接受這裡列出的欄位，避免使用者亂傳參數
 const FILTERS = {
@@ -15,7 +18,22 @@ const FILTERS = {
   age: 'age',
   sex: 'sex',
   bodytype: 'bodytype',
+  county: COUNTY,
+  shelter: 'shelter_name',
 };
+
+// 取得篩選選項：每個縣市有哪些收容所、各有幾隻動物
+app.get('/api/options', (req, res) => {
+  const shelters = db
+    .prepare(
+      `SELECT ${COUNTY} AS county, shelter_name AS shelter, COUNT(*) AS count
+       FROM animals
+       GROUP BY county, shelter
+       ORDER BY county, shelter`
+    )
+    .all();
+  res.json({ shelters });
+});
 
 // 取得動物列表：/api/animals?page=1&kind=狗&age=CHILD&sex=F&bodytype=SMALL
 app.get('/api/animals', (req, res) => {
