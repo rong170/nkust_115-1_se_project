@@ -10,11 +10,24 @@
   <header>
     <h1>流浪動物認養</h1>
     <p id="total"></p>
-    <div class="filter">
-      <button data-kind="" class="active">全部</button>
-      <button data-kind="狗">狗</button>
-      <button data-kind="貓">貓</button>
-      <button data-kind="其他">其他</button>
+    <div class="filters">
+      <label>
+        種類
+        <select data-field="kind">
+          <option value="">全部</option>
+          <option value="狗">狗</option>
+          <option value="貓">貓</option>
+          <option value="其他">其他</option>
+        </select>
+      </label>
+      <label>
+        年紀
+        <select data-field="age">
+          <option value="">全部</option>
+          <option value="CHILD">幼年</option>
+          <option value="ADULT">成年</option>
+        </select>
+      </label>
     </div>
   </header>
 
