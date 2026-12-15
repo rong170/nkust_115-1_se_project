@@ -5,7 +5,8 @@ import { mkdirSync } from 'node:fs';
 
 mkdirSync('data', { recursive: true });
 
-const db = new DatabaseSync('data/animals.db');
+// 測試時用 DB_PATH 換成暫時的資料庫，才不會動到真正的資料
+const db = new DatabaseSync(process.env.DB_PATH || 'data/animals.db');
 
 // 舊版的 animals 表直接存收容所名稱，和現在的結構不同。
 // 動物資料都能重新抓，所以刪掉舊表重建就好

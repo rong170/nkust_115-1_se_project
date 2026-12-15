@@ -62,6 +62,7 @@ erDiagram
 scripts/fetch-animals.js   手動更新資料（npm run fetch）
 src/db.js                  資料庫連線、建立資料表
 src/update.js              抓開放資料、寫入資料庫、每日自動更新
-src/server.js              Express 伺服器與 API
+src/app.js                 網頁與 API
+src/server.js              啟動伺服器
 public/                    前端網頁
 ```
