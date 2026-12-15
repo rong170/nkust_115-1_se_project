@@ -21,7 +21,8 @@ function mapUrl(address) {
 // 資料沒有入所日期，所以用「開放認養日期」來算
 function waitingText(opendate) {
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(opendate || '');
-  if (!match) return '';
+  // 1900-01-01 是來源系統的預設值，代表沒有填日期
+  if (!match || match[1] === '1900') return '';
   const open = new Date(match[1], match[2] - 1, match[3]);
   const today = new Date();
   today.setHours(0, 0, 0, 0);
