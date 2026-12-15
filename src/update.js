@@ -36,6 +36,10 @@ async function downloadAnimals() {
   return animals;
 }
 
+const addLog = db.prepare(
+  'INSERT INTO update_logs (finished_at, animal_count) VALUES (?, ?)'
+);
+
 export function saveAnimals(animals) {
   // 同一間收容所在不同動物身上的地址、電話可能不一樣（舊資料沒有更新），
   // 所以由舊到新處理，最後留下的就是最新那隻動物的資料
@@ -70,6 +74,7 @@ export function saveAnimals(animals) {
         trim(a.animal_update)
       );
     }
+    addLog.run(Date.now(), sorted.length);
     db.exec('COMMIT');
   } catch (err) {
     db.exec('ROLLBACK');
@@ -82,4 +87,28 @@ export async function updateAnimals() {
   const animals = await downloadAnimals();
   saveAnimals(animals);
   return animals.length;
+}
+
+const HOUR = 60 * 60 * 1000;
+
+// 距離上次成功更新超過 24 小時（或從來沒更新過）就需要更新
+export function needsUpdate(now = Date.now()) {
+  const { last } = db.prepare('SELECT MAX(finished_at) AS last FROM update_logs').get();
+  return last === null || now - last >= 24 * HOUR;
+}
+
+async function updateIfNeeded() {
+  if (!needsUpdate()) return;
+  console.log('自動更新：正在下載資料...');
+  try {
+    console.log(`自動更新：完成，共 ${await updateAnimals()} 筆`);
+  } catch (err) {
+    console.error('自動更新：失敗，保留原本的資料，1 小時後再試。', err.message);
+  }
+}
+
+// 啟動時檢查一次，之後每小時檢查一次，所以電腦沒開機錯過的也會補上
+export function startAutoUpdate() {
+  updateIfNeeded();
+  setInterval(updateIfNeeded, HOUR);
 }

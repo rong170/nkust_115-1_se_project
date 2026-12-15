@@ -11,9 +11,11 @@
 
 ```bash
 npm install      # 安裝套件
-npm run fetch    # 從開放資料抓動物資料，存進 data/animals.db
 npm start        # 啟動網站：http://localhost:3000
 ```
+
+網站啟動時會自動從開放資料抓動物資料，存進 `data/animals.db`，之後每 24 小時更新一次。
+想要馬上更新，可以執行 `npm run fetch`。
 
 ## 資料庫設計
 
@@ -44,15 +46,22 @@ erDiagram
         TEXT remark "備註"
         TEXT updated_at "資料更新日期"
     }
+    update_logs {
+        INTEGER log_id PK
+        INTEGER finished_at "更新完成時間（毫秒）"
+        INTEGER animal_count "動物數量"
+    }
 ```
 
 - 開放資料的每隻動物都重複存了收容所的名稱、地址、電話，所以拆成 `shelters` 和 `animals` 兩張表（資料庫正規化）。
+- `update_logs` 記錄每次更新的時間，用來判斷是否需要自動更新。
 - 同一間收容所在不同動物身上的地址或電話可能不一致，以最新登錄的動物資料為準。
 
 ## 資料夾結構
 ```
-scripts/fetch-animals.js   抓開放資料並寫入資料庫
+scripts/fetch-animals.js   手動更新資料（npm run fetch）
 src/db.js                  資料庫連線、建立資料表
+src/update.js              抓開放資料、寫入資料庫、每日自動更新
 src/server.js              Express 伺服器與 API
 public/                    前端網頁
 ```

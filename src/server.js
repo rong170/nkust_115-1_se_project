@@ -1,6 +1,7 @@
 // 網站伺服器
 import express from 'express';
 import db from './db.js';
+import { startAutoUpdate } from './update.js';
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -97,4 +98,5 @@ app.get('/api/animals/:id', (req, res) => {
 
 app.listen(PORT, () => {
   console.log(`伺服器啟動：http://localhost:${PORT}`);
+  startAutoUpdate();
 });

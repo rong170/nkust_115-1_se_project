@@ -49,4 +49,13 @@ db.exec(`
 // 加快「找出某間收容所的動物」的查詢
 db.exec('CREATE INDEX IF NOT EXISTS idx_animals_shelter ON animals (shelter_id)');
 
+// 更新紀錄：每次成功更新資料就記一筆，用來判斷今天更新過了沒
+db.exec(`
+  CREATE TABLE IF NOT EXISTS update_logs (
+    log_id        INTEGER PRIMARY KEY,
+    finished_at   INTEGER NOT NULL,
+    animal_count  INTEGER NOT NULL
+  )
+`);
+
 export default db;
