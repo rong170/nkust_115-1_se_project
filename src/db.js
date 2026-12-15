@@ -7,34 +7,46 @@ mkdirSync('data', { recursive: true });
 
 const db = new DatabaseSync('data/animals.db');
 
+// 舊版的 animals 表直接存收容所名稱，和現在的結構不同。
+// 動物資料都能重新抓，所以刪掉舊表重建就好
+const oldColumns = db.prepare('PRAGMA table_info(animals)').all().map((c) => c.name);
+if (oldColumns.includes('shelter_name')) {
+  db.exec('DROP TABLE animals');
+  console.log('資料表結構已更新，請執行 npm run fetch 重新抓資料');
+}
+
+// 收容所：每間只存一筆，動物用 shelter_id 對應過來
 db.exec(`
-  CREATE TABLE IF NOT EXISTS animals (
-    animal_id        INTEGER PRIMARY KEY,
-    kind             TEXT,
-    variety          TEXT,
-    sex              TEXT,
-    bodytype         TEXT,
-    colour           TEXT,
-    age              TEXT,
-    sterilization    TEXT,
-    foundplace       TEXT,
-    album_file       TEXT,
-    shelter_name     TEXT,
-    shelter_address  TEXT,
-    shelter_tel      TEXT,
-    opendate         TEXT,
-    updated_at       TEXT,
-    subid            TEXT,
-    remark           TEXT
+  CREATE TABLE IF NOT EXISTS shelters (
+    shelter_id  INTEGER PRIMARY KEY,
+    name        TEXT NOT NULL UNIQUE,
+    county      TEXT,
+    address     TEXT,
+    tel         TEXT
   )
 `);
 
-// 舊的資料庫檔沒有後來新增的欄位，缺少的話自動補上
-const columns = db.prepare('PRAGMA table_info(animals)').all().map((c) => c.name);
-for (const column of ['subid', 'remark']) {
-  if (!columns.includes(column)) {
-    db.exec(`ALTER TABLE animals ADD COLUMN ${column} TEXT`);
-  }
-}
+db.exec(`
+  CREATE TABLE IF NOT EXISTS animals (
+    animal_id      INTEGER PRIMARY KEY,
+    shelter_id     INTEGER NOT NULL REFERENCES shelters (shelter_id),
+    subid          TEXT,
+    kind           TEXT,
+    variety        TEXT,
+    sex            TEXT,
+    bodytype       TEXT,
+    colour         TEXT,
+    age            TEXT,
+    sterilization  TEXT,
+    foundplace     TEXT,
+    album_file     TEXT,
+    opendate       TEXT,
+    remark         TEXT,
+    updated_at     TEXT
+  )
+`);
+
+// 加快「找出某間收容所的動物」的查詢
+db.exec('CREATE INDEX IF NOT EXISTS idx_animals_shelter ON animals (shelter_id)');
 
 export default db;

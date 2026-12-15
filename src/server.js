@@ -8,8 +8,10 @@ const PORT = process.env.PORT || 3000;
 // 前端網頁放在 public 資料夾
 app.use(express.static('public'));
 
-// 縣市：資料沒有縣市名稱欄位，收容所地址的前 3 個字就是縣市（例如「臺北市」）
-const COUNTY = 'substr(shelter_address, 1, 3)';
+// 動物資料要加上收容所資料時，用 shelter_id 把兩張表接起來
+const ANIMALS_WITH_SHELTER = 'animals JOIN shelters USING (shelter_id)';
+const ANIMAL_COLUMNS = `animals.*, shelters.name AS shelter_name,
+  shelters.address AS shelter_address, shelters.tel AS shelter_tel`;
 
 // 可以篩選的欄位：網址參數名稱 → 資料表欄位
 // 只接受這裡列出的欄位，避免使用者亂傳參數
@@ -18,8 +20,8 @@ const FILTERS = {
   age: 'age',
   sex: 'sex',
   bodytype: 'bodytype',
-  county: COUNTY,
-  shelter: 'shelter_name',
+  county: 'shelters.county',
+  shelter: 'shelters.name',
 };
 
 // 排序方式：網址參數 sort 的值 → ORDER BY 內容
@@ -36,10 +38,10 @@ const SORTS = {
 app.get('/api/options', (req, res) => {
   const shelters = db
     .prepare(
-      `SELECT ${COUNTY} AS county, shelter_name AS shelter, COUNT(*) AS count
-       FROM animals
-       GROUP BY county, shelter
-       ORDER BY county, shelter`
+      `SELECT shelters.county, shelters.name AS shelter, COUNT(*) AS count
+       FROM ${ANIMALS_WITH_SHELTER}
+       GROUP BY shelter_id
+       ORDER BY shelters.county, shelters.name`
     )
     .all();
   res.json({ shelters });
@@ -69,10 +71,13 @@ app.get('/api/animals', (req, res) => {
     : 'animal_id DESC';
 
   const rows = db
-    .prepare(`SELECT * FROM animals ${where} ORDER BY ${orderBy} LIMIT ? OFFSET ?`)
+    .prepare(
+      `SELECT ${ANIMAL_COLUMNS} FROM ${ANIMALS_WITH_SHELTER}
+       ${where} ORDER BY ${orderBy} LIMIT ? OFFSET ?`
+    )
     .all(...params, pageSize, (page - 1) * pageSize);
   const { total } = db
-    .prepare(`SELECT COUNT(*) AS total FROM animals ${where}`)
+    .prepare(`SELECT COUNT(*) AS total FROM ${ANIMALS_WITH_SHELTER} ${where}`)
     .get(...params);
 
   res.json({ page, pageSize, total, data: rows });
@@ -81,7 +86,7 @@ app.get('/api/animals', (req, res) => {
 // 取得單一動物的完整資料：/api/animals/467842
 app.get('/api/animals/:id', (req, res) => {
   const animal = db
-    .prepare('SELECT * FROM animals WHERE animal_id = ?')
+    .prepare(`SELECT ${ANIMAL_COLUMNS} FROM ${ANIMALS_WITH_SHELTER} WHERE animal_id = ?`)
     .get(req.params.id);
   if (!animal) {
     // 被領養的動物會從開放資料下架，所以可能找不到
