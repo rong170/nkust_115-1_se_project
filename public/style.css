@@ -32,6 +32,18 @@ footer { color: #888; font-size: 14px; }
   font-size: 15px;
 }
 
+.filters button {
+  padding: 6px 14px;
+  border: 1px solid #8a6d3b;
+  border-radius: 6px;
+  background: transparent;
+  color: #8a6d3b;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.filters button:hover { background: #8a6d3b; color: #fff; }
+
 .photo { display: block; position: relative; }
 
 .age-tag {

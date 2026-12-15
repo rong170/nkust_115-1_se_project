@@ -140,16 +140,31 @@ function fillShelterOptions() {
   setOptions(document.getElementById('shelter'), items);
 }
 
+// 讓下拉選單顯示的內容和目前的條件一致
+function syncSelects() {
+  document.querySelectorAll('.filters select').forEach((select) => {
+    select.value = filters[select.dataset.field];
+  });
+}
+
+// 清除篩選：所有條件回到「全部」，排序方式不變
+document.getElementById('clear').onclick = () => {
+  for (const field of Object.keys(filters)) {
+    if (field !== 'sort') filters[field] = '';
+  }
+  fillShelterOptions();
+  syncSelects();
+  page = 1;
+  load();
+};
+
 async function loadOptions() {
   const res = await fetch('/api/options');
   shelterList = (await res.json()).shelters;
   shelterList.sort((a, b) => countyRank(a.county) - countyRank(b.county));
   fillCountyOptions();
   fillShelterOptions();
-  // 讓下拉選單顯示網址裡記住的條件
-  document.querySelectorAll('.filters select').forEach((select) => {
-    select.value = filters[select.dataset.field];
-  });
+  syncSelects(); // 顯示網址裡記住的條件
 }
 
 loadOptions();
