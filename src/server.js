@@ -22,6 +22,16 @@ const FILTERS = {
   shelter: 'shelter_name',
 };
 
+// 排序方式：網址參數 sort 的值 → ORDER BY 內容
+// 沒填日期的（空白或 1900-01-01）、沒填年紀的，都排在最後面
+const NO_DATE = "(opendate = '' OR opendate LIKE '1900%')";
+const SORTS = {
+  newest: `${NO_DATE}, opendate DESC`,
+  longest: `${NO_DATE}, opendate ASC`,
+  youngest: "CASE age WHEN 'CHILD' THEN 0 WHEN 'ADULT' THEN 1 ELSE 2 END",
+  oldest: "CASE age WHEN 'ADULT' THEN 0 WHEN 'CHILD' THEN 1 ELSE 2 END",
+};
+
 // 取得篩選選項：每個縣市有哪些收容所、各有幾隻動物
 app.get('/api/options', (req, res) => {
   const shelters = db
@@ -35,7 +45,7 @@ app.get('/api/options', (req, res) => {
   res.json({ shelters });
 });
 
-// 取得動物列表：/api/animals?page=1&kind=狗&age=CHILD&sex=F&bodytype=SMALL
+// 取得動物列表：/api/animals?page=1&kind=狗&age=CHILD&sex=F&bodytype=SMALL&sort=longest
 app.get('/api/animals', (req, res) => {
   const page = Math.max(1, Number(req.query.page) || 1);
   const pageSize = 20;
@@ -52,8 +62,14 @@ app.get('/api/animals', (req, res) => {
   }
   const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
 
+  // 只接受 SORTS 裡有的排序方式；最後用編號排，換頁時順序才會固定
+  const { sort } = req.query;
+  const orderBy = Object.hasOwn(SORTS, sort ?? '')
+    ? `${SORTS[sort]}, animal_id DESC`
+    : 'animal_id DESC';
+
   const rows = db
-    .prepare(`SELECT * FROM animals ${where} ORDER BY animal_id DESC LIMIT ? OFFSET ?`)
+    .prepare(`SELECT * FROM animals ${where} ORDER BY ${orderBy} LIMIT ? OFFSET ?`)
     .all(...params, pageSize, (page - 1) * pageSize);
   const { total } = db
     .prepare(`SELECT COUNT(*) AS total FROM animals ${where}`)
