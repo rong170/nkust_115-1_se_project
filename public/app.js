@@ -6,32 +6,6 @@ const filters = { kind: '', age: '', sex: '', bodytype: '', county: '', shelter:
 // 所有收容所，例如 [{ county: '臺北市', shelter: '臺北市動物之家', count: 956 }]
 let shelterList = [];
 
-const SEX = { M: '公', F: '母', N: '未知' };
-const AGE = { CHILD: '幼年', ADULT: '成年' };
-const BODYTYPE = { SMALL: '小型', MEDIUM: '中型', BIG: '大型' };
-
-// 產生 Google 地圖搜尋連結（Google Maps URLs，不需要 API 金鑰）
-// 地址裡的括號說明（例如「(欣欣安樂園旁)」）會讓搜尋不準，所以先去掉
-function mapUrl(address) {
-  const query = address.replace(/[（(].*?[)）]/g, '').trim();
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
-}
-
-// 收容天數：從開放認養日期算到今天
-// 資料沒有入所日期，所以用「開放認養日期」來算
-function waitingText(opendate) {
-  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(opendate || '');
-  // 1900-01-01 是來源系統的預設值，代表沒有填日期
-  if (!match || match[1] === '1900') return '';
-  const open = new Date(match[1], match[2] - 1, match[3]);
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const days = Math.round((today - open) / 86400000);
-  if (days < 0) return '即將開放認養';
-  if (days === 0) return '今天開放認養';
-  return `已等待認養 ${days} 天`;
-}
-
 async function load() {
   const params = new URLSearchParams({ page });
   for (const [field, value] of Object.entries(filters)) {
@@ -56,9 +30,11 @@ async function load() {
     img.loading = 'lazy';
     img.onerror = () => { img.src = 'no-image.svg'; };
 
-    // 照片外框，左上角標出年紀
-    const photo = document.createElement('div');
+    // 照片外框，點下去進入詳細頁，左上角標出年紀
+    const detailUrl = `animal.html?id=${a.animal_id}`;
+    const photo = document.createElement('a');
     photo.className = 'photo';
+    photo.href = detailUrl;
     photo.append(img);
     if (AGE[a.age]) {
       const tag = document.createElement('span');
@@ -70,13 +46,15 @@ async function load() {
     const info = document.createElement('div');
     info.className = 'info';
     info.innerHTML = `
-      <h3></h3>
+      <h3><a></a></h3>
       <p class="meta"></p>
       <p class="waiting"></p>
       <p class="shelter"></p>
     `;
     info.querySelector('.waiting').textContent = waitingText(a.opendate);
-    info.querySelector('h3').textContent = `${a.kind}｜${a.variety || ''}`;
+    const title = info.querySelector('h3 a');
+    title.href = detailUrl;
+    title.textContent = `${a.kind}｜${a.variety || ''}`;
     info.querySelector('.meta').textContent =
       [SEX[a.sex], BODYTYPE[a.bodytype], a.colour].filter(Boolean).join(' · ');
     const shelter = info.querySelector('.shelter');

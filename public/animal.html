@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>動物資料｜流浪動物認養</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="detail">
+    <a class="back" id="back" href="/">← 回動物列表</a>
+    <p id="message">載入中…</p>
+    <article class="detail-card" id="detail" hidden>
+      <img id="photo" alt="">
+      <div>
+        <h1 id="title"></h1>
+        <p class="waiting" id="waiting"></p>
+        <dl id="fields"></dl>
+      </div>
+    </article>
+  </main>
+
+  <footer>資料來源：農業部動物保護司「動物認領養」開放資料</footer>
+
+  <script src="common.js"></script>
+  <script src="animal.js"></script>
+</body>
+</html>
