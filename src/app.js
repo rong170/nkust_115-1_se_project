@@ -48,7 +48,8 @@ app.get('/api/options', (req, res) => {
 
 // 取得動物列表：/api/animals?page=1&kind=狗&age=CHILD&sex=F&bodytype=SMALL&sort=longest
 app.get('/api/animals', (req, res) => {
-  const page = Math.max(1, Number(req.query.page) || 1);
+  // 頁數只接受正整數，其他一律當成第 1 頁
+  const page = /^[1-9]\d{0,5}$/.test(req.query.page) ? Number(req.query.page) : 1;
   const pageSize = 20;
 
   // 有指定的條件才加進 WHERE，用 ? 參數避免 SQL injection
@@ -56,7 +57,8 @@ app.get('/api/animals', (req, res) => {
   const params = [];
   for (const [param, column] of Object.entries(FILTERS)) {
     const value = req.query[param];
-    if (value) {
+    // 同一個參數重複出現時會變成陣列，直接忽略
+    if (value && typeof value === 'string') {
       conditions.push(`${column} = ?`);
       params.push(value);
     }
