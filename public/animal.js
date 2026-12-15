@@ -78,4 +78,12 @@ async function loadAnimal() {
   }
 }
 
+// 從列表頁點進來的，就回到上一頁，保留原本的篩選和頁數
+document.getElementById('back').onclick = (event) => {
+  if (document.referrer.startsWith(location.origin) && history.length > 1) {
+    event.preventDefault();
+    history.back();
+  }
+};
+
 loadAnimal();

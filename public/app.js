@@ -3,6 +3,13 @@ let totalPages = 1;
 // 目前的篩選條件，例如 { kind: '貓', age: 'CHILD' }
 const filters = { kind: '', age: '', sex: '', bodytype: '', county: '', shelter: '' };
 
+// 篩選條件和頁數記在網址裡，從詳細頁回來時才不會不見
+const saved = new URLSearchParams(location.search);
+page = Math.max(1, parseInt(saved.get('page'), 10) || 1);
+for (const field of Object.keys(filters)) {
+  filters[field] = saved.get(field) || '';
+}
+
 // 所有收容所，例如 [{ county: '臺北市', shelter: '臺北市動物之家', count: 956 }]
 let shelterList = [];
 
@@ -11,6 +18,7 @@ async function load() {
   for (const [field, value] of Object.entries(filters)) {
     if (value) params.set(field, value);
   }
+  history.replaceState(null, '', `?${params}`);
   const res = await fetch(`/api/animals?${params}`);
   const { total, pageSize, data } = await res.json();
   totalPages = Math.max(1, Math.ceil(total / pageSize));
@@ -124,6 +132,10 @@ async function loadOptions() {
   shelterList = (await res.json()).shelters;
   fillCountyOptions();
   fillShelterOptions();
+  // 讓下拉選單顯示網址裡記住的條件
+  document.querySelectorAll('.filters select').forEach((select) => {
+    select.value = filters[select.dataset.field];
+  });
 }
 
 loadOptions();
