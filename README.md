@@ -17,6 +17,14 @@ npm start        # 啟動網站：http://localhost:3000
 網站啟動時會自動從開放資料抓動物資料，存進 `data/animals.db`，之後每 24 小時更新一次。
 想要馬上更新，可以執行 `npm run fetch`。
 
+## 測試
+
+```bash
+npm test
+```
+
+測試使用記憶體裡的暫時資料庫，不會連網路，也不會影響真正的資料。
+
 ## 資料庫設計
 
 ```mermaid
@@ -65,4 +73,5 @@ src/update.js              抓開放資料、寫入資料庫、每日自動更�
 src/app.js                 網頁與 API
 src/server.js              啟動伺服器
 public/                    前端網頁
+test/                      自動化測試
 ```
