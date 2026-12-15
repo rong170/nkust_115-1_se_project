@@ -62,6 +62,18 @@ app.get('/api/animals', (req, res) => {
   res.json({ page, pageSize, total, data: rows });
 });
 
+// 取得單一動物的完整資料：/api/animals/467842
+app.get('/api/animals/:id', (req, res) => {
+  const animal = db
+    .prepare('SELECT * FROM animals WHERE animal_id = ?')
+    .get(req.params.id);
+  if (!animal) {
+    // 被領養的動物會從開放資料下架，所以可能找不到
+    return res.status(404).json({ error: '找不到這隻動物' });
+  }
+  res.json(animal);
+});
+
 app.listen(PORT, () => {
   console.log(`伺服器啟動：http://localhost:${PORT}`);
 });
