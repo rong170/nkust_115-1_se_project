@@ -18,8 +18,8 @@ const insert = db.prepare(`
   INSERT OR REPLACE INTO animals (
     animal_id, kind, variety, sex, bodytype, colour, age, sterilization,
     foundplace, album_file, shelter_name, shelter_address, shelter_tel,
-    opendate, updated_at
-  ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    opendate, updated_at, subid, remark
+  ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 `);
 
 const trim = (v) => (typeof v === 'string' ? v.trim() : v);
@@ -43,7 +43,9 @@ for (const a of animals) {
     trim(a.shelter_address),
     trim(a.shelter_tel),
     trim(a.animal_opendate),
-    trim(a.animal_update)
+    trim(a.animal_update),
+    trim(a.animal_subid),
+    trim(a.animal_remark)
   );
 }
 db.exec('COMMIT');

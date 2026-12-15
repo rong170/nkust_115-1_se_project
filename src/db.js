@@ -23,8 +23,18 @@ db.exec(`
     shelter_address  TEXT,
     shelter_tel      TEXT,
     opendate         TEXT,
-    updated_at       TEXT
+    updated_at       TEXT,
+    subid            TEXT,
+    remark           TEXT
   )
 `);
+
+// 舊的資料庫檔沒有後來新增的欄位，缺少的話自動補上
+const columns = db.prepare('PRAGMA table_info(animals)').all().map((c) => c.name);
+for (const column of ['subid', 'remark']) {
+  if (!columns.includes(column)) {
+    db.exec(`ALTER TABLE animals ADD COLUMN ${column} TEXT`);
+  }
+}
 
 export default db;
