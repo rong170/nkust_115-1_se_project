@@ -1,7 +1,7 @@
 let page = 1;
 let totalPages = 1;
-// 目前的篩選條件，例如 { kind: '貓', age: 'CHILD' }
-const filters = { kind: '', age: '', sex: '', bodytype: '', county: '', shelter: '' };
+// 目前的篩選條件和排序，例如 { kind: '貓', age: 'CHILD', sort: 'longest' }
+const filters = { kind: '', age: '', sex: '', bodytype: '', county: '', shelter: '', sort: '' };
 
 // 篩選條件和頁數記在網址裡，從詳細頁回來時才不會不見
 const saved = new URLSearchParams(location.search);
