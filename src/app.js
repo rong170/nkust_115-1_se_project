@@ -1,7 +1,7 @@
 // 網頁與 API
 import express from 'express';
 import db from './db.js';
-import { hasAnimals } from './update.js';
+import { hasAnimals, lastUpdated } from './update.js';
 
 const app = express();
 
@@ -48,7 +48,7 @@ const SORTS = {
   oldest: `CASE ${AGE_GROUP} WHEN 'SENIOR' THEN 0 WHEN 'ADULT' THEN 1 WHEN 'CHILD' THEN 2 ELSE 3 END`,
 };
 
-// 取得篩選選項：每個縣市有哪些收容所、各有幾隻動物
+// 取得篩選選項：每個縣市有哪些收容所、各有幾隻動物，以及資料的更新時間
 app.get('/api/options', (req, res) => {
   const shelters = db
     .prepare(
@@ -58,7 +58,7 @@ app.get('/api/options', (req, res) => {
        ORDER BY shelters.county, shelters.name`
     )
     .all();
-  res.json({ shelters });
+  res.json({ shelters, updatedAt: lastUpdated() });
 });
 
 // 取得動物列表：/api/animals?page=1&kind=狗&age=CHILD&sex=F&bodytype=SMALL&sort=longest

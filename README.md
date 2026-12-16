@@ -17,6 +17,13 @@ npm start        # 啟動網站：http://localhost:3000
 網站啟動時會自動從開放資料抓動物資料，存進 `data/animals.db`，之後每 24 小時更新一次。
 想要馬上更新，可以執行 `npm run fetch`。
 
+## 部署
+
+網站部署在 Render（設定檔 `render.yaml`）：https://stray-animal-adoption.onrender.com
+
+Render 的主機連不到農業部的網站，所以專案裡附了一份資料備份 `data/backup.json.gz`，資料庫是空的時候會先使用它。
+要更新線上的資料，在自己的電腦執行 `npm run backup`，再 commit、推上 GitHub 並重新部署。
+
 ## 測試
 
 ```bash
@@ -71,6 +78,8 @@ erDiagram
 ## 資料夾結構
 ```
 scripts/fetch-animals.js   手動更新資料（npm run fetch）
+scripts/backup-animals.js  更新資料備份（npm run backup）
+data/backup.json.gz        資料備份，給連不到農業部的主機使用
 src/db.js                  資料庫連線、建立資料表
 src/update.js              抓開放資料、寫入資料庫、每日自動更新
 src/app.js                 網頁與 API

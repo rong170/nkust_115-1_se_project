@@ -1,5 +1,7 @@
 // 更新動物資料：從農業部「動物認領養」開放資料下載，存進自己的資料庫
 // 資料來源：https://data.gov.tw/dataset/85903（政府資料開放授權條款第 1 版）
+import { readFileSync, writeFileSync } from 'node:fs';
+import { gzipSync, gunzipSync } from 'node:zlib';
 import db from './db.js';
 
 const API_URL =
@@ -56,7 +58,8 @@ const addLog = db.prepare(
   'INSERT INTO update_logs (finished_at, animal_count) VALUES (?, ?)'
 );
 
-export function saveAnimals(animals) {
+// finishedAt：這批資料是什麼時候下載的
+export function saveAnimals(animals, finishedAt = Date.now()) {
   // 同一間收容所在不同動物身上的地址、電話可能不一樣（舊資料沒有更新），
   // 所以由舊到新處理，最後留下的就是最新那隻動物的資料
   const sorted = animals.toSorted((a, b) => a.animal_id - b.animal_id);
@@ -93,7 +96,7 @@ export function saveAnimals(animals) {
         createdAt
       );
     }
-    addLog.run(Date.now(), sorted.length);
+    addLog.run(finishedAt, sorted.length);
     db.exec('COMMIT');
   } catch (err) {
     db.exec('ROLLBACK');
@@ -108,6 +111,25 @@ export async function updateAnimals() {
   return animals.length;
 }
 
+// 資料備份：部署的主機在國外，可能連不到農業部，所以把資料壓縮後附在專案裡
+const BACKUP_PATH = new URL('../data/backup.json.gz', import.meta.url);
+
+// 下載最新資料，存進資料庫並更新備份檔，回傳動物數量
+export async function backupAnimals(path = BACKUP_PATH) {
+  const animals = await downloadAnimals();
+  const savedAt = Date.now();
+  saveAnimals(animals, savedAt);
+  writeFileSync(path, gzipSync(JSON.stringify({ savedAt, animals })));
+  return animals.length;
+}
+
+// 把備份檔存進資料庫，更新時間沿用備份當時的時間，回傳動物數量
+export function loadBackup(path = BACKUP_PATH) {
+  const { savedAt, animals } = JSON.parse(gunzipSync(readFileSync(path)));
+  saveAnimals(animals, savedAt);
+  return animals.length;
+}
+
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
 
@@ -116,9 +138,15 @@ export function hasAnimals() {
   return db.prepare('SELECT EXISTS (SELECT 1 FROM animals) AS found').get().found === 1;
 }
 
+// 目前的資料是什麼時候下載的（毫秒），沒有資料時是 null
+export function lastUpdated() {
+  const log = db.prepare('SELECT finished_at FROM update_logs ORDER BY log_id DESC LIMIT 1').get();
+  return log?.finished_at ?? null;
+}
+
 // 距離上次成功更新超過 24 小時（或從來沒更新過）就需要更新
 export function needsUpdate(now = Date.now()) {
-  const { last } = db.prepare('SELECT MAX(finished_at) AS last FROM update_logs').get();
+  const last = lastUpdated();
   return last === null || now - last >= 24 * HOUR;
 }
 
@@ -137,6 +165,14 @@ async function updateIfNeeded() {
 
 // 啟動時檢查一次，之後每小時檢查一次，所以電腦沒開機錯過的也會補上
 export function startAutoUpdate() {
+  // 資料庫是空的就先用備份，網站馬上有資料可以看，再嘗試下載最新的
+  if (!hasAnimals()) {
+    try {
+      console.log(`使用資料備份，共 ${loadBackup()} 筆`);
+    } catch (err) {
+      console.error('沒有可用的資料備份。', err.message);
+    }
+  }
   updateIfNeeded();
   setInterval(updateIfNeeded, HOUR);
 }

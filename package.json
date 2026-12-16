@@ -11,6 +11,7 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "fetch": "node scripts/fetch-animals.js",
+    "backup": "node scripts/backup-animals.js",
     "test": "node --test"
   },
   "dependencies": {

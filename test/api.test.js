@@ -1,11 +1,15 @@
 // API 自動化測試：npm test
 import { test, before, beforeEach, after, mock } from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 // 用記憶體裡的資料庫測試，要在載入程式之前設定
 process.env.DB_PATH = ':memory:';
 const { default: app } = await import('../src/app.js');
-const { saveAnimals, updateAnimals, needsUpdate, fixOpenDate } = await import('../src/update.js');
+const { saveAnimals, updateAnimals, needsUpdate, fixOpenDate, backupAnimals, loadBackup } =
+  await import('../src/update.js');
 
 const realFetch = globalThis.fetch;
 let server;
@@ -221,6 +225,24 @@ test('還沒有資料時，回傳 503 而不是空的列表', async () => {
   }
   // 網頁本身要打得開
   assert.equal((await realFetch(baseUrl)).status, 200);
+});
+
+test('資料備份：可以還原資料，更新時間是備份當時的時間', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'backup-'));
+  const path = join(dir, 'backup.json.gz');
+  try {
+    mock.method(globalThis, 'fetch', async () => Response.json([animal(8), animal(9)]));
+    assert.equal(await backupAnimals(path), 2);
+    const savedAt = (await get('/api/options')).body.updatedAt;
+
+    // 過了一段時間，資料庫變成空的
+    saveAnimals([], savedAt + 5000);
+    assert.equal(loadBackup(path), 2);
+    assert.deepEqual(await ids({}), [9, 8]);
+    assert.equal((await get('/api/options')).body.updatedAt, savedAt);
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
 });
 
 test('自動更新：距離上次更新滿 24 小時才需要更新', () => {
