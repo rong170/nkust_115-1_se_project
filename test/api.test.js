@@ -26,6 +26,7 @@ function animal(id, fields = {}) {
     animal_foundplace: '',
     animal_opendate: '2026-01-01',
     animal_remark: '',
+    animal_createtime: new Date().toLocaleDateString('sv').replaceAll('-', '/'),
     animal_update: '2026/01/01',
     album_file: '',
     shelter_name: '臺北市動物之家',
@@ -115,6 +116,30 @@ test('排序：日期，沒有日期的排最後', async () => {
 test('排序：年紀，沒有年紀的排最後', async () => {
   assert.deepEqual(await ids({ sort: 'youngest' }), [2, 3, 1, 4]);
   assert.deepEqual(await ids({ sort: 'oldest' }), [3, 1, 2, 4]);
+});
+
+test('年紀：建檔滿 7 年算老年，不管來源填什麼', async () => {
+  // 產生距離今天 7 年、再往後推幾天的日期（本地時間）
+  const sevenYearsAgo = (days) => {
+    const d = new Date();
+    d.setFullYear(d.getFullYear() - 7, d.getMonth(), d.getDate() + days);
+    return d.toLocaleDateString('sv').replaceAll('-', '/'); // 來源的格式是 2026/01/01
+  };
+  saveAnimals([
+    animal(1, { animal_createtime: sevenYearsAgo(-2) }),
+    animal(2, { animal_createtime: sevenYearsAgo(-2), animal_age: '' }),
+    animal(3, { animal_createtime: sevenYearsAgo(-2), animal_age: 'CHILD' }),
+    animal(4, { animal_createtime: sevenYearsAgo(2) }),
+    animal(5, { animal_createtime: '', animal_opendate: '2012-01-01' }), // 沒有建檔日期，不能算老年
+    animal(6, { animal_age: 'CHILD' }),
+    animal(7, { animal_age: '' }),
+  ]);
+  assert.deepEqual(await ids({ age: 'SENIOR' }), [3, 2, 1]);
+  assert.deepEqual(await ids({ age: 'ADULT' }), [5, 4]);
+  assert.deepEqual(await ids({ age: 'CHILD' }), [6]);
+  assert.deepEqual(await ids({ sort: 'oldest' }), [3, 2, 1, 5, 4, 6, 7]);
+  assert.deepEqual(await ids({ sort: 'youngest' }), [6, 5, 4, 3, 2, 1, 7]);
+  assert.equal((await get('/api/animals/3')).body.age_group, 'SENIOR');
 });
 
 test('參數亂填時不會出錯', async () => {

@@ -7,16 +7,25 @@ const app = express();
 // 前端網頁放在 public 資料夾
 app.use(express.static('public'));
 
+// 年紀分組：來源只有幼年、成年，老年是推算的。
+// 建檔已經滿 7 年，代表至少 7 歲，就算老年；剛入所的老年動物推算不出來
+const SENIOR_YEARS = 7;
+const AGE_GROUP = `CASE
+  WHEN created_at > '1901' -- 排除空白和預設值 1900-01-01
+    AND created_at <= date('now', 'localtime', '-${SENIOR_YEARS} years')
+  THEN 'SENIOR' ELSE age END`;
+
 // 動物資料要加上收容所資料時，用 shelter_id 把兩張表接起來
 const ANIMALS_WITH_SHELTER = 'animals JOIN shelters USING (shelter_id)';
 const ANIMAL_COLUMNS = `animals.*, shelters.name AS shelter_name,
-  shelters.address AS shelter_address, shelters.tel AS shelter_tel`;
+  shelters.address AS shelter_address, shelters.tel AS shelter_tel,
+  ${AGE_GROUP} AS age_group`;
 
 // 可以篩選的欄位：網址參數名稱 → 資料表欄位
 // 只接受這裡列出的欄位，避免使用者亂傳參數
 const FILTERS = {
   kind: 'kind',
-  age: 'age',
+  age: AGE_GROUP,
   sex: 'sex',
   bodytype: 'bodytype',
   county: 'shelters.county',
@@ -29,8 +38,8 @@ const NO_DATE = "(opendate = '' OR opendate LIKE '1900%')";
 const SORTS = {
   newest: `${NO_DATE}, opendate DESC`,
   longest: `${NO_DATE}, opendate ASC`,
-  youngest: "CASE age WHEN 'CHILD' THEN 0 WHEN 'ADULT' THEN 1 ELSE 2 END",
-  oldest: "CASE age WHEN 'ADULT' THEN 0 WHEN 'CHILD' THEN 1 ELSE 2 END",
+  youngest: `CASE ${AGE_GROUP} WHEN 'CHILD' THEN 0 WHEN 'ADULT' THEN 1 WHEN 'SENIOR' THEN 2 ELSE 3 END`,
+  oldest: `CASE ${AGE_GROUP} WHEN 'SENIOR' THEN 0 WHEN 'ADULT' THEN 1 WHEN 'CHILD' THEN 2 ELSE 3 END`,
 };
 
 // 取得篩選選項：每個縣市有哪些收容所、各有幾隻動物
