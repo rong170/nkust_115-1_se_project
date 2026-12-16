@@ -2,8 +2,21 @@
 
 流浪動物認養查詢網站（軟體工程期末專案）
 
+把農業部公開的收容動物資料，整理成容易查詢的網站，幫助想認養的人找到適合的動物。
+
+- **線上網站**：https://stray-animal-adoption.onrender.com （閒置後第一次打開約等 1 分鐘）
+- **[專案指南](docs/guide.md)**：網站簡介、圖文使用說明、技術說明，第一次看建議從這裡開始
+
+![網站首頁](docs/images/home.png)
+
+## 功能
+- 依種類、年紀、性別、體型、縣市、收容所篩選，並可排序
+- 顯示每隻動物已經等待認養幾天
+- 動物詳細頁，附收容所電話和 Google 地圖
+- 每日自動更新資料（線上網站除外，見[部署](#部署)）
+
 ## 技術
-- Node.js + Express
+- Node.js 26 + Express
 - SQLite（使用 Node.js 內建的 `node:sqlite`）
 - 資料來源：[農業部「動物認領養」開放資料](https://data.gov.tw/dataset/85903)
 
@@ -14,7 +27,7 @@ npm install      # 安裝套件
 npm start        # 啟動網站：http://localhost:3000
 ```
 
-網站啟動時會自動從開放資料抓動物資料，存進 `data/animals.db`，之後每 24 小時更新一次。
+第一次啟動時會先載入專案附的資料備份，存進 `data/animals.db`，之後每 24 小時從開放資料更新一次。
 想要馬上更新，可以執行 `npm run fetch`。
 
 ## 部署
@@ -86,4 +99,5 @@ src/app.js                 網頁與 API
 src/server.js              啟動伺服器
 public/                    前端網頁
 test/                      自動化測試
+docs/                      專案指南與截圖
 ```
