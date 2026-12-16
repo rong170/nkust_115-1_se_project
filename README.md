@@ -53,6 +53,7 @@ erDiagram
         TEXT opendate "開放認養日期"
         TEXT remark "備註"
         TEXT updated_at "資料更新日期"
+        TEXT created_at "建檔日期"
     }
     update_logs {
         INTEGER log_id PK
@@ -62,6 +63,7 @@ erDiagram
 ```
 
 - 開放資料的每隻動物都重複存了收容所的名稱、地址、電話，所以拆成 `shelters` 和 `animals` 兩張表（資料庫正規化）。
+- 來源只有幼年、成年，老年是推算的：建檔滿 7 年的動物至少 7 歲，就算老年。
 - `update_logs` 記錄每次更新的時間，用來判斷是否需要自動更新。
 - 同一間收容所在不同動物身上的地址或電話可能不一致，以最新登錄的動物資料為準。
 

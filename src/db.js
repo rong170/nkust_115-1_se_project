@@ -8,12 +8,12 @@ mkdirSync('data', { recursive: true });
 // 測試時用 DB_PATH 換成暫時的資料庫，才不會動到真正的資料
 const db = new DatabaseSync(process.env.DB_PATH || 'data/animals.db');
 
-// 舊版的 animals 表直接存收容所名稱，和現在的結構不同。
-// 動物資料都能重新抓，所以刪掉舊表重建就好
+// 舊版的 animals 表沒有 created_at 欄位，和現在的結構不同。
+// 動物資料都能重新抓，所以刪掉舊表重建，並清掉更新紀錄，讓伺服器啟動時自動重抓
 const oldColumns = db.prepare('PRAGMA table_info(animals)').all().map((c) => c.name);
-if (oldColumns.includes('shelter_name')) {
-  db.exec('DROP TABLE animals');
-  console.log('資料表結構已更新，請執行 npm run fetch 重新抓資料');
+if (oldColumns.length > 0 && !oldColumns.includes('created_at')) {
+  db.exec('DROP TABLE animals; DROP TABLE IF EXISTS update_logs');
+  console.log('資料表結構已更新，會重新抓一次資料');
 }
 
 // 收容所：每間只存一筆，動物用 shelter_id 對應過來
@@ -43,7 +43,8 @@ db.exec(`
     album_file     TEXT,
     opendate       TEXT,
     remark         TEXT,
-    updated_at     TEXT
+    updated_at     TEXT,
+    created_at     TEXT
   )
 `);
 

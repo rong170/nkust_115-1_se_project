@@ -18,8 +18,9 @@ const saveShelter = db.prepare(`
 const insertAnimal = db.prepare(`
   INSERT INTO animals (
     animal_id, shelter_id, subid, kind, variety, sex, bodytype, colour, age,
-    sterilization, foundplace, album_file, opendate, remark, updated_at
-  ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    sterilization, foundplace, album_file, opendate, remark, updated_at,
+    created_at
+  ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 `);
 
 const trim = (v) => (typeof v === 'string' ? v.trim() : v);
@@ -71,7 +72,9 @@ export function saveAnimals(animals) {
         trim(a.album_file),
         trim(a.animal_opendate),
         trim(a.animal_remark),
-        trim(a.animal_update)
+        trim(a.animal_update),
+        // 日期格式統一成 2026-01-01，才能比較先後
+        trim(a.animal_createtime)?.replaceAll('/', '-')
       );
     }
     addLog.run(Date.now(), sorted.length);
