@@ -1,0 +1,16 @@
+# Render 部署設定：https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: stray-animal-adoption
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # 主機預設是 UTC，改成臺灣時間，日期才會正確
+      - key: TZ
+        value: Asia/Taipei
