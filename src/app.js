@@ -36,7 +36,6 @@ const FILTERS = {
 // 沒填日期的（空白或 1900-01-01）、沒填年紀的，都排在最後面
 const NO_DATE = "(opendate = '' OR opendate LIKE '1900%')";
 const SORTS = {
-  newest: `${NO_DATE}, opendate DESC`,
   longest: `${NO_DATE}, opendate ASC`,
   youngest: `CASE ${AGE_GROUP} WHEN 'CHILD' THEN 0 WHEN 'ADULT' THEN 1 WHEN 'SENIOR' THEN 2 ELSE 3 END`,
   oldest: `CASE ${AGE_GROUP} WHEN 'SENIOR' THEN 0 WHEN 'ADULT' THEN 1 WHEN 'CHILD' THEN 2 ELSE 3 END`,

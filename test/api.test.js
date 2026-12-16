@@ -108,8 +108,7 @@ test('篩選：特殊字元只當成文字，不會變成 SQL 指令', async () 
   assert.deepEqual(await ids({ kind: "' OR '1'='1" }), []);
 });
 
-test('排序：日期，沒有日期的排最後', async () => {
-  assert.deepEqual((await ids({ sort: 'newest' })).slice(0, 2), [1, 2]);
+test('排序：等待最久，沒有日期的排最後', async () => {
   assert.deepEqual((await ids({ sort: 'longest' })).slice(0, 2), [2, 1]);
 });
 
