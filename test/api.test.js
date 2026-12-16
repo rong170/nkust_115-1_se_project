@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 // 用記憶體裡的資料庫測試，要在載入程式之前設定
 process.env.DB_PATH = ':memory:';
 const { default: app } = await import('../src/app.js');
-const { saveAnimals, updateAnimals, needsUpdate } = await import('../src/update.js');
+const { saveAnimals, updateAnimals, needsUpdate, fixOpenDate } = await import('../src/update.js');
 
 const realFetch = globalThis.fetch;
 let server;
@@ -139,6 +139,23 @@ test('年紀：建檔滿 7 年算老年，不管來源填什麼', async () => {
   assert.deepEqual(await ids({ sort: 'oldest' }), [3, 2, 1, 5, 4, 6, 7]);
   assert.deepEqual(await ids({ sort: 'youngest' }), [6, 5, 4, 3, 2, 1, 7]);
   assert.equal((await get('/api/animals/3')).body.age_group, 'SENIOR');
+});
+
+test('開放日期：只修正能確定打錯年份的', async () => {
+  // 會修正
+  assert.equal(fixOpenDate('2012-04-26', '2023-04-26'), '2023-04-26'); // 民國 112 年打成 2012
+  assert.equal(fixOpenDate('2011-03-11', '2022-03-09'), '2022-03-11'); // 民國 111 年打成 2011
+  assert.equal(fixOpenDate('2017-04-10', '2020-04-10'), '2020-04-10'); // 只有年份不同
+  // 不修正
+  assert.equal(fixOpenDate('2018-02-27', '2018-05-10'), '2018-02-27'); // 可能是補登
+  assert.equal(fixOpenDate('2026-01-13', '2026-01-01'), '2026-01-13'); // 建檔後才開放，正常
+  assert.equal(fixOpenDate('1900-01-01', '2023-01-01'), '1900-01-01'); // 沒填日期的預設值
+  assert.equal(fixOpenDate('', '2023-01-01'), '');
+  assert.equal(fixOpenDate('2012-04-26', ''), '2012-04-26');
+
+  // 存進資料庫時有套用
+  saveAnimals([animal(1, { animal_opendate: '2012-04-26', animal_createtime: '2023/04/26' })]);
+  assert.equal((await get('/api/animals/1')).body.opendate, '2023-04-26');
 });
 
 test('參數亂填時不會出錯', async () => {

@@ -25,6 +25,21 @@ const insertAnimal = db.prepare(`
 
 const trim = (v) => (typeof v === 'string' ? v.trim() : v);
 
+// 修正來源打錯年份的開放認養日期，日期格式都是 2026-01-01。
+// 開放日期早於建檔日期不一定是錯的（可能是補登或轉所），所以只修能確定的兩種：
+export function fixOpenDate(opendate, createdAt) {
+  if (!opendate || !createdAt || opendate >= createdAt || opendate < '1901') {
+    return opendate;
+  }
+  // 1. 月、日和建檔日期一樣，只有年份不同
+  if (opendate.slice(4) === createdAt.slice(4)) return createdAt;
+
+  // 2. 民國年打成西元年，例如 112 年（2023）打成 2012 年，剛好差 11 年
+  const fixed = `${Number(opendate.slice(0, 4)) + 11}${opendate.slice(4)}`;
+  const days = Math.abs(Date.parse(fixed) - Date.parse(createdAt)) / 86_400_000;
+  return days <= 3 ? fixed : opendate;
+}
+
 async function downloadAnimals() {
   // 超過 2 分鐘沒下載完就放棄，避免一直卡住
   const res = await fetch(API_URL, { signal: AbortSignal.timeout(120_000) });
@@ -57,6 +72,8 @@ export function saveAnimals(animals) {
         address: trim(a.shelter_address),
         tel: trim(a.shelter_tel),
       });
+      // 日期格式統一成 2026-01-01，才能比較先後
+      const createdAt = trim(a.animal_createtime)?.replaceAll('/', '-');
       insertAnimal.run(
         a.animal_id,
         shelter_id,
@@ -70,11 +87,10 @@ export function saveAnimals(animals) {
         trim(a.animal_sterilization),
         trim(a.animal_foundplace),
         trim(a.album_file),
-        trim(a.animal_opendate),
+        fixOpenDate(trim(a.animal_opendate), createdAt),
         trim(a.animal_remark),
         trim(a.animal_update),
-        // 日期格式統一成 2026-01-01，才能比較先後
-        trim(a.animal_createtime)?.replaceAll('/', '-')
+        createdAt
       );
     }
     addLog.run(Date.now(), sorted.length);
