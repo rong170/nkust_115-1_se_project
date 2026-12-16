@@ -58,6 +58,7 @@ footer { color: #888; font-size: 14px; }
 }
 
 .age-tag.child { background: #d98c4a; }
+.age-tag.senior { background: #5f6b7a; }
 
 .info .waiting { color: #b0582a; }
 .info .waiting:empty { display: none; }

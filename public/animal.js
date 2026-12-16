@@ -36,7 +36,9 @@ function show(a) {
 
   addField('收容編號', a.subid);
   addField('性別', SEX[a.sex]);
-  addField('年紀', AGE[a.age]);
+  // 老年是用建檔日期推算的，要讓使用者知道
+  const senior = a.age_group === 'SENIOR';
+  addField('年紀', senior ? '老年（推算，至少 7 歲）' : AGE[a.age_group]);
   addField('體型', BODYTYPE[a.bodytype]);
   addField('毛色', a.colour);
   addField('絕育', STERILIZATION[a.sterilization]);

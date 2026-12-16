@@ -57,10 +57,10 @@ async function load() {
     photo.className = 'photo';
     photo.href = detailUrl;
     photo.append(img);
-    if (AGE[a.age]) {
+    if (AGE[a.age_group]) {
       const tag = document.createElement('span');
-      tag.className = `age-tag ${a.age.toLowerCase()}`;
-      tag.textContent = AGE[a.age];
+      tag.className = `age-tag ${a.age_group.toLowerCase()}`;
+      tag.textContent = AGE[a.age_group];
       photo.append(tag);
     }
 

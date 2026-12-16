@@ -1,6 +1,6 @@
 // 列表頁和詳細頁共用的文字對照與小工具
 const SEX = { M: '公', F: '母', N: '未知' };
-const AGE = { CHILD: '幼年', ADULT: '成年' };
+const AGE = { CHILD: '幼年', ADULT: '成年', SENIOR: '老年' };
 const BODYTYPE = { SMALL: '小型', MEDIUM: '中型', BIG: '大型' };
 
 // 產生 Google 地圖搜尋連結（Google Maps URLs，不需要 API 金鑰）
