@@ -178,7 +178,12 @@ document.getElementById('clear').onclick = () => {
 
 async function loadOptions() {
   const res = await fetchApi('/api/options');
-  shelterList = (await res.json()).shelters;
+  const { shelters, updatedAt } = await res.json();
+  // 顯示資料是哪一天的，格式為 2026-01-01
+  const date = new Date(updatedAt).toLocaleDateString('sv');
+  document.getElementById('updated').textContent = `，資料日期：${date}`;
+
+  shelterList = shelters;
   shelterList.sort((a, b) => countyRank(a.county) - countyRank(b.county));
   fillCountyOptions();
   fillShelterOptions();
