@@ -67,7 +67,9 @@ function show(a) {
 async function loadAnimal() {
   const id = new URLSearchParams(location.search).get('id');
   try {
-    const res = await fetch(`/api/animals/${encodeURIComponent(id)}`);
+    const res = await fetchApi(`/api/animals/${encodeURIComponent(id)}`, () => {
+      message.textContent = '資料準備中，請稍等一下…';
+    });
     if (res.status === 404) {
       message.textContent = '找不到這隻動物，可能已經被領養了。';
       return;

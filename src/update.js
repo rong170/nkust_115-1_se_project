@@ -108,7 +108,13 @@ export async function updateAnimals() {
   return animals.length;
 }
 
-const HOUR = 60 * 60 * 1000;
+const MINUTE = 60 * 1000;
+const HOUR = 60 * MINUTE;
+
+// 資料庫裡有沒有動物，第一次啟動、還沒抓完資料時是空的
+export function hasAnimals() {
+  return db.prepare('SELECT EXISTS (SELECT 1 FROM animals) AS found').get().found === 1;
+}
 
 // 距離上次成功更新超過 24 小時（或從來沒更新過）就需要更新
 export function needsUpdate(now = Date.now()) {
@@ -122,7 +128,10 @@ async function updateIfNeeded() {
   try {
     console.log(`自動更新：完成，共 ${await updateAnimals()} 筆`);
   } catch (err) {
-    console.error('自動更新：失敗，保留原本的資料，1 小時後再試。', err.message);
+    // 連線失敗時 message 只有「fetch failed」，真正的原因在 cause
+    console.error('自動更新：失敗，保留原本的資料，稍後再試。', err.message, err.cause ?? '');
+    // 有舊資料可以看就等下次每小時的檢查；完全沒資料時，1 分鐘後就再試
+    if (!hasAnimals()) setTimeout(updateIfNeeded, MINUTE);
   }
 }
 

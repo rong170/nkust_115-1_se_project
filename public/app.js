@@ -1,5 +1,6 @@
 let page = 1;
 let totalPages = 1;
+let loadCount = 0;
 // 目前的篩選條件和排序，例如 { kind: '貓', age: 'CHILD', sort: 'longest' }
 const filters = { kind: '', age: '', sex: '', bodytype: '', county: '', shelter: '', sort: '' };
 
@@ -32,11 +33,28 @@ async function load() {
     if (value) params.set(field, value);
   }
   history.replaceState(null, '', `?${params}`);
-  const res = await fetch(`/api/animals?${params}`);
-  const { total, pageSize, data } = await res.json();
+
+  // 等待期間如果又換了條件，就只顯示最後一次的結果
+  const current = ++loadCount;
+  const totalText = document.getElementById('total');
+  let result;
+  try {
+    const res = await fetchApi(`/api/animals?${params}`, () => {
+      if (current === loadCount) totalText.textContent = '資料準備中，請稍等一下…';
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    result = await res.json();
+  } catch (err) {
+    console.error(err);
+    if (current === loadCount) totalText.textContent = '資料載入失敗，請重新整理再試一次。';
+    return;
+  }
+  if (current !== loadCount) return;
+
+  const { total, pageSize, data } = result;
   totalPages = Math.max(1, Math.ceil(total / pageSize));
 
-  document.getElementById('total').textContent = `目前共有 ${total} 隻動物等待認養`;
+  totalText.textContent = `目前共有 ${total} 隻動物等待認養`;
   document.getElementById('page').textContent = `${page} / ${totalPages}`;
 
   const list = document.getElementById('list');
@@ -159,7 +177,7 @@ document.getElementById('clear').onclick = () => {
 };
 
 async function loadOptions() {
-  const res = await fetch('/api/options');
+  const res = await fetchApi('/api/options');
   shelterList = (await res.json()).shelters;
   shelterList.sort((a, b) => countyRank(a.county) - countyRank(b.county));
   fillCountyOptions();

@@ -24,3 +24,15 @@ function waitingText(opendate) {
   if (days === 0) return '今天開放認養';
   return `已等待認養 ${days} 天`;
 }
+
+// 呼叫 API。伺服器剛啟動、資料還在準備時會回傳 503，
+// 這時執行 onWaiting 顯示提示，每 3 秒重試一次，最多等 2 分鐘
+async function fetchApi(url, onWaiting) {
+  for (let i = 0; i < 40; i++) {
+    const res = await fetch(url);
+    if (res.status !== 503) return res;
+    onWaiting?.();
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+  }
+  throw new Error('等待資料準備逾時');
+}

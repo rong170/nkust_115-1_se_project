@@ -214,6 +214,15 @@ test('更新失敗時，保留原本的資料', async () => {
   }
 });
 
+test('還沒有資料時，回傳 503 而不是空的列表', async () => {
+  saveAnimals([]);
+  for (const path of ['/api/animals', '/api/animals/1', '/api/options']) {
+    assert.equal((await get(path)).status, 503, path);
+  }
+  // 網頁本身要打得開
+  assert.equal((await realFetch(baseUrl)).status, 200);
+});
+
 test('自動更新：距離上次更新滿 24 小時才需要更新', () => {
   const hour = 60 * 60 * 1000;
   assert.equal(needsUpdate(Date.now() + 23 * hour), false);

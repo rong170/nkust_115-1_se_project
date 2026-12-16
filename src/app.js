@@ -1,11 +1,18 @@
 // 網頁與 API
 import express from 'express';
 import db from './db.js';
+import { hasAnimals } from './update.js';
 
 const app = express();
 
 // 前端網頁放在 public 資料夾
 app.use(express.static('public'));
+
+// 第一次啟動、資料還沒抓完時，回傳 503 讓網頁知道要稍後再試
+app.use('/api', (req, res, next) => {
+  if (hasAnimals()) return next();
+  res.status(503).json({ error: '資料準備中，請稍後再試' });
+});
 
 // 年紀分組：來源只有幼年、成年，老年是推算的。
 // 建檔已經滿 7 年，代表至少 7 歲，就算老年；剛入所的老年動物推算不出來
